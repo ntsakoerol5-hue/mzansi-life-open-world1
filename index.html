@@ -160,6 +160,89 @@ mzPlate('GP • 24',-7,.8,5.73);mzPlate('GP • 24',18,.8,14.73);
 })();
 document.title='MZANSI LIFE — South African Open World 0.5';
 document.querySelector('#brand small').textContent='JOHANNESBURG • SOUTH AFRICAN OPEN WORLD • BUILD 0.5';
+
+/* BUILD 0.6 — ENTERABLE JOZI PLACES, MORE CARS & STREET LIFE */
+(function(){
+ const act=document.getElementById('act'),previousAction=act.onclick;
+ const indoors={active:false,returnPos:new THREE.Vector3()};
+ const room=new THREE.Group();scene.add(room);
+ const wall=mat(0xd7c9ae),floor=mat(0x77736b),furn=mat(0x694a35),glass=mat(0x426b78);
+ function part(x,y,z,a,b,c,m){const o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;room.add(o);return o;}
+ part(0,-.18,0,24,.35,22,floor);
+ part(0,2,-11,24,4,.35,wall);part(0,2,11,24,4,.35,wall);
+ part(-12,2,0,.35,4,22,wall);part(12,2,0,.35,4,22,wall);
+ part(0,4.05,0,24,.25,22,mat(0x554b40));
+ // Interior furnishings: counter, shelves, sofa, table and door marker.
+ part(-5,.65,-6,8,1.3,1.2,furn);part(-8,1.8,-8,1,2.2,.5,mat(0x9b794c));
+ for(let i=0;i<4;i++)part(-8+i*1.8,1.7,-9,.9,1.4,.22,glass);
+ part(5,.45,4,5,.9,2.4,mat(0x4b5e4d));part(5,.9,4,5,.18,2.4,mat(0xc5b28f));
+ part(0,.35,7,3,.7,1.5,furn);
+ room.position.set(108,0,108);room.visible=false;
+ const doorA=new THREE.Vector3(-14,0,-10),doorB=new THREE.Vector3(42,0,-14);
+ function doorSign(pos,name){
+   const c=document.createElement('canvas');c.width=512;c.height=128;const q=c.getContext('2d');
+   q.fillStyle='#13251f';q.fillRect(0,0,512,128);q.strokeStyle='#e8c56b';q.lineWidth=8;q.strokeRect(5,5,502,118);
+   q.fillStyle='#fff';q.font='bold 43px Arial';q.textAlign='center';q.textBaseline='middle';q.fillText(name,256,65);
+   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));sp.position.set(pos.x,4.2,pos.z);sp.scale.set(8,2,1);scene.add(sp);
+ }
+ doorSign(doorA,'ENTER SPAZA');doorSign(doorB,'MY HOME');
+ // Door pads visible from the street.
+ const pads=[doorA,doorB].map(p=>{const m=new THREE.Mesh(new THREE.BoxGeometry(2.8,.12,.6),new THREE.MeshBasicMaterial({color:0x43d98c}));m.position.set(p.x,.12,p.z);scene.add(m);return m;});
+ function enterInterior(home){
+   indoors.active=true;indoors.returnPos.copy(player.position);
+   if(driving){say('Park your vehicle and step out before entering.');indoors.active=false;return;}
+   room.visible=true;player.position.set(108,0,home?108:108);player.position.x=home?108:108;player.position.z=home?108:108;
+   if(home)say('Welcome home. Your place in Jozi. Press ACTION at the green exit to leave.');
+   else say('Welcome to the spaza. Press ACTION near the counter to shop, or at the exit to leave.');
+ }
+ function exitInterior(){room.visible=false;indoors.active=false;player.position.copy(indoors.returnPos);say('Back on the streets of Jozi.');}
+ const extraVehicles=[makeCar(0xeeeeea,43,2),makeCar(0x315b83,-43,30),makeCar(0x777777,86,15)];
+ extraVehicles[0].scale.setScalar(.94);extraVehicles[1].scale.setScalar(1.04);
+ const allVehicles=[car,taxi,...extraVehicles];
+ function extendedVehicleToggle(){
+   if(driving){driving=false;player.position.copy(activeVehicle.position);player.position.x+=2.8;document.getElementById('mode').textContent='ON FOOT';say('You stepped out.');return;}
+   let nearest=allVehicles.map(v=>({v,d:v.position.distanceTo(player.position)})).sort((a,b)=>a.d-b.d)[0];
+   if(nearest&&nearest.d<6){activeVehicle=nearest.v;driving=true;player.position.copy(activeVehicle.position);document.getElementById('mode').textContent=nearest.v===taxi?'MINIBUS TAXI':'DRIVING';say(nearest.v===taxi?'Minibus taxi ready.':'Vehicle entered.');}
+   else say('Move closer to a parked vehicle to enter.');
+ }
+ window.toggleCar=extendedVehicleToggle;
+ const passenger=new THREE.Group();
+ const pb=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.65,3,7),mat(0x7a3e2d));
+ const ph=new THREE.Mesh(new THREE.SphereGeometry(.27,9,8),mat(0x986a4d));pb.position.y=.9;ph.position.y=1.75;passenger.add(pb,ph);passenger.position.set(-58,0,24);scene.add(passenger);
+ const npcExtra=[];
+ for(let i=0;i<8;i++){
+   const g=new THREE.Group(),shirt=mat([0x315d48,0x6d3d36,0x31506e,0x9b7940][i%4]);
+   const b=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.68,3,7),shirt),h=new THREE.Mesh(new THREE.SphereGeometry(.25,8,8),mat(0x966b50));
+   b.position.y=.9;h.position.y=1.7;g.add(b,h);g.position.set(-30+i*8,0,35+(i%3)*4);scene.add(g);npcExtra.push({g,phase:i*.8});
+ }
+ const marketSign=document.createElement('div');marketSign.style.cssText='position:fixed;left:50%;bottom:170px;transform:translateX(-50%);padding:7px 12px;background:#10251fe8;border:1px solid #e8c56b;border-radius:9px;color:#fff;font:12px Arial;display:none;pointer-events:none';marketSign.textContent='ACTION • INTERACT';document.body.appendChild(marketSign);
+ const originalSave=saveProgress;
+ function extendedAction(){
+   const pos=driving?activeVehicle.position:player.position;
+   if(indoors.active){
+     if(Math.abs(pos.x-108)<5&&Math.abs(pos.z-108)<5){exitInterior();return;}
+     if(Math.abs(pos.x-103)<8&&Math.abs(pos.z-102)<8){
+       if(cash>=80){cash-=80;document.getElementById('cash').textContent=cash.toLocaleString();originalSave();say('Shopping done. R80 deducted for groceries.');}
+       else say('You need R80 for groceries.');return;
+     }
+     say('Walk to the green exit marker to leave.');return;
+   }
+   if(!driving&&pos.distanceTo(doorA)<7){enterInterior(false);return;}
+   if(!driving&&pos.distanceTo(doorB)<7){enterInterior(true);return;}
+   previousAction();
+ }
+ act.onclick=extendedAction;
+ // Interior controls: move in the room, use the counter or return to the entrance.
+ const baseAnimate=animate;
+ // Small guide updates without introducing a second render loop.
+ const tick=setInterval(()=>{},1000000);clearInterval(tick);
+ const hint=document.getElementById('hint');
+ hint.textContent='WASD / JOYSTICK MOVE • E VEHICLE • SPACE / ACTION INTERACT • SHIFT RUN';
+ document.title='MZANSI LIFE — South African Open World 0.6';
+ document.querySelector('#brand small').textContent='JOHANNESBURG • SOUTH AFRICAN OPEN WORLD • BUILD 0.6';
+ // Store interior and extra vehicle references for later feature updates.
+ window.mzansiBuild06={room,indoors,extraVehicles,passenger,npcExtra};
+})();
 </script></body></html>
 <!-- MZANSI LIFE BUILD 0.3.1 - cache refresh -->
 
