@@ -104,6 +104,62 @@ const mzPlateMat=mat(0xf0eee2);
 function mzPlate(v,x,y,z){box(x,y,z,1.25,.27,.045,mzPlateMat,false);mzSign(v,x,y+.05,z+.04,1.05)}
 mzPlate('GP • 24',-7,.8,5.73);mzPlate('GP • 24',18,.8,14.73);
 
+
+/* BUILD 0.5 — JOZI TAXI DRIVER CAREER */
+(function(){
+ const taxiStops=[new THREE.Vector3(-58,0,24),new THREE.Vector3(67,0,-66)];
+ const taxiMarkers=[];
+ function taxiMarker(pos,label){
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(3.1,.22,8,28),new THREE.MeshBasicMaterial({color:0x36e28a}));
+   ring.rotation.x=Math.PI/2;ring.position.set(pos.x,.35,pos.z);scene.add(ring);
+   const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
+   g.fillStyle='#10251f';g.fillRect(0,0,512,128);g.strokeStyle='#e8c56b';g.lineWidth=7;g.strokeRect(5,5,502,118);
+   g.fillStyle='#fff';g.font='bold 43px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(label,256,65);
+   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));sp.position.set(pos.x,5,pos.z);sp.scale.set(10,2.5,1);scene.add(sp);
+   taxiMarkers.push({ring,sp});
+ }
+ taxiMarker(taxiStops[0],'PICK UP PASSENGER');
+ taxiMarker(taxiStops[1],'DROP OFF • CBD');
+ function showStop(n){taxiMarkers.forEach((m,i)=>{m.ring.visible=i===n;m.sp.visible=i===n;});}
+ const oldInteract=interact;
+ function taxiInteract(){
+   const pos=driving?activeVehicle.position:player.position;
+   if(mission>=4&&mission<=6){
+     if(mission===4){
+       if(!driving||activeVehicle!==taxi){say('Taxi career: get into the yellow minibus taxi, then return to the taxi rank.');return;}
+       if(pos.distanceTo(rank.position)<15){
+         mission=5;saveProgress();showStop(0);
+         document.getElementById('missionTitle').textContent='TAXI CAREER • PICK-UP';
+         document.getElementById('missionText').textContent='Drive to the green passenger marker in the township.';
+         say('Taxi shift started! Pick up your passenger.');
+       } else say('Start your taxi shift at the taxi rank in the yellow minibus.');
+       return;
+     }
+     if(mission===5&&pos.distanceTo(taxiStops[0])<12){
+       mission=6;saveProgress();showStop(1);
+       document.getElementById('missionTitle').textContent='TAXI CAREER • CBD DROP-OFF';
+       document.getElementById('missionText').textContent='Passenger aboard. Drive to the CBD drop-off marker.';
+       say('Passenger picked up. Head to the CBD!');
+       return;
+     }
+     if(mission===6&&pos.distanceTo(taxiStops[1])<13){
+       mission=7;cash+=450;saveProgress();showStop(-1);
+       document.getElementById('cash').textContent=cash.toLocaleString();
+       document.getElementById('missionTitle').textContent='TAXI FARE EARNED';
+       document.getElementById('missionText').textContent='R450 earned. Return to the taxi rank to start another shift.';
+       say('Trip complete! You earned R450.');
+       return;
+     }
+   }
+   oldInteract();
+ }
+ document.getElementById('act').onclick=taxiInteract;
+ if(mission===5){showStop(0);document.getElementById('missionTitle').textContent='TAXI CAREER • PICK-UP';document.getElementById('missionText').textContent='Drive to the green passenger marker in the township.';}
+ if(mission===6){showStop(1);document.getElementById('missionTitle').textContent='TAXI CAREER • CBD DROP-OFF';document.getElementById('missionText').textContent='Passenger aboard. Drive to the CBD drop-off marker.';}
+ if(mission===7){document.getElementById('missionTitle').textContent='TAXI FARE EARNED';document.getElementById('missionText').textContent='R450 earned. Return to the taxi rank to start another shift.';}
+})();
+document.title='MZANSI LIFE — South African Open World 0.5';
+document.querySelector('#brand small').textContent='JOHANNESBURG • SOUTH AFRICAN OPEN WORLD • BUILD 0.5';
 </script></body></html>
 <!-- MZANSI LIFE BUILD 0.3.1 - cache refresh -->
 
