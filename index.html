@@ -36,3 +36,4 @@ npcs.forEach(n=>{n.phase+=dt*n.speed;n.g.position.x+=Math.sin(n.phase)*dt*.8;n.g
 const p=target.position,desired=new THREE.Vector3(p.x+Math.sin(heading)*10,p.y+8,p.z+Math.cos(heading)*12);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(p.x,p.y+1.1,p.z);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.display='none'}renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
 </script></body></html>
+<!-- MZANSI LIFE BUILD 0.2.1 - cache refresh -->
