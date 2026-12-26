@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>MZANSI LIFE — Open World 0.3</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>MZANSI LIFE — South African Open World 0.4</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9db6bd;color:white;font-family:Arial,sans-serif;touch-action:none}canvas{display:block}
 #hud{position:fixed;inset:0;pointer-events:none}.panel{background:#101820df;border:1px solid #d9b65c99;border-radius:12px;padding:9px 12px;box-shadow:0 4px 18px #0005}#brand{position:absolute;top:10px;left:10px}#brand b{display:block;color:#e8c56b;letter-spacing:2px;font-size:14px}#brand small{font-size:9px;color:#d3d8d9}#stats{position:absolute;right:10px;top:10px;text-align:right;font-weight:bold}#stats small{display:block;color:#d5dadd;font-weight:normal;margin-top:4px}#mission{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(340px,42vw);text-align:center}#mission b{font-size:10px;color:#e8c56b}#mission div{font-size:12px;margin-top:4px}#toast{display:none;position:absolute;top:30%;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:12px;background:#101820f2;border:1px solid #e8c56b;text-align:center;max-width:85vw}#hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:11px;text-shadow:0 2px 4px #000;white-space:nowrap}#mobile{display:none;position:absolute;bottom:10px;left:10px;right:10px;height:145px;pointer-events:none}#stick{position:absolute;left:0;bottom:0;width:116px;height:116px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff20;pointer-events:auto}#nub{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:#e2bd62dd;border:2px solid white}#btns{position:absolute;right:0;bottom:8px;display:flex;gap:7px;pointer-events:auto}button{border:1px solid #e8c56b;border-radius:12px;background:#17232bef;color:white;padding:13px 11px;font-weight:bold}@media(pointer:coarse){#mobile{display:block}#hint{bottom:164px;font-size:9px}#mission{top:78px;width:92vw}}@media(max-width:650px){#brand b{font-size:12px}}
@@ -35,6 +35,75 @@ const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);
 npcs.forEach(n=>{n.phase+=dt*n.speed;n.g.position.x+=Math.sin(n.phase)*dt*.8;n.g.position.z+=Math.cos(n.phase*.7)*dt*.7;n.g.rotation.y=n.phase});traffic.forEach(t=>{t.g.position.x+=dt*t.speed;if(t.g.position.x>110)t.g.position.x=-110;t.g.rotation.y=Math.PI/2});rank.rotation.y+=dt*.7;drop.rotation.y-=dt*.8;spazaJob.rotation.y+=dt*.8;marketDrop.rotation.y-=dt*.6;
 const p=target.position,desired=new THREE.Vector3(p.x+Math.sin(heading)*10,p.y+8,p.z+Math.cos(heading)*12);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(p.x,p.y+1.1,p.z);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.display='none'}renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+
+/* BUILD 0.4 — SOUTH AFRICAN CITY DETAIL PASS */
+document.title='MZANSI LIFE — South African Open World 0.4';
+document.querySelector('#brand small').textContent='JOHANNESBURG • SOUTH AFRICAN OPEN WORLD • BUILD 0.4';
+scene.background.setHex(0x8faeb8);scene.fog.color.setHex(0x8faeb8);scene.fog.near=110;scene.fog.far=235;
+sun.position.set(-45,78,35);sun.intensity=2.0;
+renderer.shadowMap.enabled=true;
+const mzMetal=mat(0x59636a),mzConcrete=mat(0xaaa49a),mzBrick=mat(0x9b654c),mzRoof=mat(0x555b5c),mzGreen=mat(0x315c3c),mzWindow=mat(0x456875),mzYellow=mat(0xe5bd3f),mzWhite=mat(0xe7e4d8);
+function mzSign(txt,x,y,z,w=8){
+ const c=document.createElement('canvas');c.width=512;c.height=128;const q=c.getContext('2d');
+ q.fillStyle='#17352d';q.fillRect(0,0,512,128);q.strokeStyle='#e6c66d';q.lineWidth=8;q.strokeRect(5,5,502,118);
+ q.fillStyle='#fff4d4';q.font='bold 43px Arial';q.textAlign='center';q.textBaseline='middle';q.fillText(txt,256,65);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.position.set(x,y,z);s.scale.set(w,2.25,1);scene.add(s);return s;
+}
+function mzPole(x,z){
+ box(x,5,z,.22,10,.22,mzMetal,false);
+ for(let a=-1;a<=1;a++)box(x+a*1.1,9.7,z,.12,.12,.12,mzMetal,false);
+ const wire= new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,28,5),mat(0x262b2c));
+ wire.rotation.z=Math.PI/2;wire.position.set(x+14,9.3,z);scene.add(wire);
+}
+function mzTree(x,z,scale=1){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.34*scale,3.4*scale,7),mat(0x62452e));trunk.position.set(x,1.7*scale,z);scene.add(trunk);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1.8*scale,9,7),mat(0x426b42));crown.position.set(x,4*scale,z);crown.castShadow=true;scene.add(crown);
+}
+function mzStreetlight(x,z){
+ box(x,3.4,z,.13,6.8,.13,mzMetal,false);box(x+.9,6.5,z,.12,.12,1.8,mzMetal,false);
+ const lamp=new THREE.Mesh(new THREE.BoxGeometry(.55,.18,.42),mat(0xf4dfa0));lamp.position.set(x+1.55,6.35,z);scene.add(lamp);
+}
+function mzShop(x,z,name,color=0x9b6545){
+ box(x,1.7,z,9,3.4,7,mat(color));box(x,3.5,z,9.4,.3,7.4,mzRoof,false);
+ box(x,1.2,z+3.56,2.2,2.4,.12,mzMetal,false);box(x+2.8,1.7,z+3.57,2.1,1.5,.12,mzWindow,false);
+ mzSign(name,x,4.5,z+3.9,8);
+}
+mzShop(-14,-14,'SPAZA • TILL HERE',0x956447);
+mzShop(14,20,'TAXI RANK • LOCAL',0x786b55);
+mzShop(-70,56,'TOWNSHIP MARKET',0x8d5944);
+mzShop(70,-42,'JOZI MINI MARKET',0x887454);
+mzSign('WELCOME TO JOZI',0,8,-30,13);
+mzSign('GAUTENG • SOUTH AFRICA',0,5,-34,11);
+for(let p=-112;p<=112;p+=28){mzPole(p,8);mzPole(8,p);mzStreetlight(p+5,13);mzStreetlight(13,p+5);}
+for(let i=0;i<22;i++){
+ const x=-105+(i*37)%210,z=-100+(i*53)%200;
+ if(Math.abs(x%28)<7||Math.abs(z%28)<7)continue;
+ mzTree(x,z,.65+(i%3)*.16);
+}
+for(let i=0;i<10;i++){
+ const x=-105+i*23,z=(i%2?39:-39);
+ box(x,1.1,z,5,2.2,.18,mzConcrete,false);
+ for(let w=-1.5;w<=1.5;w+=1.5)box(x+w,2.6,z,.12,.9,.12,mzMetal,false);
+}
+for(let i=0;i<6;i++){
+ const x=-80+i*30,z=34;
+ box(x,.85,z,2.8,1.7,.12,mzMetal,false);
+ box(x,.95,z+.08,2.4,1.35,.08,mzYellow,false);
+}
+const mzTrafficHead=mat(0x20282b);
+function mzTrafficLight(x,z){
+ box(x,3,z,.16,6,.16,mzMetal,false);box(x,5.1,z,.8,1.9,.55,mzTrafficHead,false);
+ [0x45b86b,0xe7b943,0xc83e36].forEach((c,i)=>{const l=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),new THREE.MeshBasicMaterial({color:c}));l.position.set(x,5.65-i*.55,z+.3);scene.add(l)});
+}
+mzTrafficLight(9,9);mzTrafficLight(-9,-9);mzTrafficLight(37,9);
+for(let i=0;i<12;i++){
+ const x=-90+i*16,z= -13;
+ const ad=box(x,.04,z,2.2,.06,.35,mat(0xe7e1d0),false);
+}
+const mzPlateMat=mat(0xf0eee2);
+function mzPlate(v,x,y,z){box(x,y,z,1.25,.27,.045,mzPlateMat,false);mzSign(v,x,y+.05,z+.04,1.05)}
+mzPlate('GP • 24',-7,.8,5.73);mzPlate('GP • 24',18,.8,14.73);
+
 </script></body></html>
 <!-- MZANSI LIFE BUILD 0.3.1 - cache refresh -->
 
