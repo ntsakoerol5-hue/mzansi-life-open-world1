@@ -5,6 +5,7 @@
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script></head><body><div id="hud"><div id="brand" class="panel"><b>MZANSI LIFE</b><small>OPEN WORLD • BUILD 0.3</small></div><div id="stats" class="panel">R <span id="cash">1,250</span><small id="mode">ON FOOT</small></div><div id="mission" class="panel"><b id="missionTitle">JOZI STARTER JOB</b><div id="missionText">Pick up the parcel at the taxi rank.</div></div><div id="toast"></div><div id="hint">WASD / ARROWS MOVE · E ENTER/EXIT · SPACE INTERACT · SHIFT RUN</div><div id="mobile"><div id="stick"><div id="nub"></div></div><div id="btns"><button id="act">ACTION</button><button id="carBtn">VEHICLE</button><button id="styleBtn">STYLE</button></div></div></div>
 <script type="module">
 import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db6bd);scene.fog=new THREE.Fog(0x9db6bd,95,190);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,350);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
@@ -291,6 +292,87 @@ document.querySelector('#brand small').textContent='JOHANNESBURG • SOUTH AFRIC
  document.querySelector('#brand small').textContent='JOHANNESBURG • SOUTH AFRICAN OPEN WORLD • BUILD 0.7';
  window.mzansiBuild07={estate,owned,get vehiclePurchased(){return purchased;}};
 })();
+
+/* BUILD 0.8 — PHOTOREAL ASSET PASS */
+(function(){
+ const loader=new GLTFLoader();
+ const assetStatus=document.createElement('div');
+ assetStatus.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 14px;border-radius:10px;background:#101820dd;border:1px solid #e8c56b;color:#fff;font:12px Arial;z-index:5;pointer-events:none';
+ assetStatus.textContent='LOADING REALISTIC 3D ASSETS…';
+ document.body.appendChild(assetStatus);
+ let loaded=0,failed=0;
+ function status(){loaded++;if(loaded+failed>=2){assetStatus.textContent=failed?'3D ASSETS PARTLY LOADED':'REALISTIC 3D ASSETS READY';setTimeout(()=>assetStatus.remove(),2600);}}
+ function fail(){failed++;if(loaded+failed>=2){assetStatus.textContent='SOME 3D ASSETS COULD NOT LOAD';setTimeout(()=>assetStatus.remove(),4500);}}
+ // CC0 realistic adult character; embedded textures are included in the GLB.
+ loader.load('https://mint.gg/free-3d-models/download/realistic-man.glb',g=>{
+   const model=g.scene;
+   model.scale.setScalar(1);
+   model.position.set(0,0,0);
+   model.rotation.y=Math.PI;
+   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.metalness=0;o.material.roughness=.82;}}});
+   player.remove(body);player.remove(head);
+   player.add(model);
+   window.mzansiRealPerson=model;
+   // Replace the simple crowd silhouettes with copies of the realistic human model.
+   npcs.forEach((n,i)=>{
+     n.g.visible=false;
+     const copy=model.clone(true);
+     copy.scale.setScalar(.92+(i%3)*.035);
+     copy.position.copy(n.g.position);
+     copy.rotation.y=i*.73;
+     scene.add(copy);
+     n.realModel=copy;
+   });
+   if(window.mzansiBuild06){
+     window.mzansiBuild06.npcExtra.forEach((n,i)=>{
+       n.g.visible=false;
+       const copy=model.clone(true);copy.scale.setScalar(.9+(i%2)*.08);
+       copy.position.copy(n.g.position);copy.rotation.y=i*.91;scene.add(copy);n.realModel=copy;
+     });
+     window.mzansiBuild06.passenger.visible=false;
+     const passengerModel=model.clone(true);passengerModel.position.copy(window.mzansiBuild06.passenger.position);
+     passengerModel.rotation.y=1.2;scene.add(passengerModel);
+   }
+   status();
+ },undefined,fail);
+ // CC0 African village house asset with baked PBR textures.
+ loader.load('https://cdn.mint.gg/owned-artifacts/1a92f6aa456a0622a292d19de7430476b91441eefe1d049a52bbfb16933ce147',g=>{
+   const base=g.scene;
+   const placements=[[-42,0,48,5.2],[ -88,0,-18,5.2],[ 32,0,48,5.2],[ 102,0,-26,5.2]];
+   placements.forEach(([x,y,z,s],i)=>{
+     const house=base.clone(true);house.scale.setScalar(s);house.position.set(x,y,z);
+     house.rotation.y=(i%2)*Math.PI/2;
+     house.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+     scene.add(house);
+   });
+   // Use a larger detailed model as a visual landmark near the township edge.
+   const landmark=base.clone(true);landmark.scale.setScalar(6.2);landmark.position.set(-102,0,82);scene.add(landmark);
+   status();
+ },undefined,fail);
+ // Improve the renderer's material response while keeping mobile resolution capped.
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.12;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+ sun.intensity=2.35;
+ // Keep character appearance controls safe while the new model is active.
+ const styleButton=document.getElementById('styleBtn');
+ const oldStyle=styleButton.onclick;
+ styleButton.onclick=function(){
+   if(window.mzansiRealPerson){
+     const colors=[0x8c3030,0x244d72,0x315d48,0x393939,0x8a6a2d];
+     const idx=Number(localStorage.getItem('mzansiRealOutfit')||0);
+     const next=(idx+1)%colors.length;localStorage.setItem('mzansiRealOutfit',String(next));
+     // Tint the imported model as a whole for a visible style preview.
+     window.mzansiRealPerson.traverse(o=>{if(o.isMesh&&o.material&&o.material.color)o.material.color.setHex(colors[next]);});
+     say('Realistic character look changed.');
+   } else if(oldStyle) oldStyle();
+ };
+ document.title='MZANSI LIFE — Photorealistic South African Open World 0.8';
+ document.querySelector('#brand small').textContent='JOHANNESBURG • REALISTIC 3D WORLD • BUILD 0.8';
+ window.mzansiBuild08={assetStatus};
+})();
+
 </script></body></html>
 <!-- MZANSI LIFE BUILD 0.3.1 - cache refresh -->
 
