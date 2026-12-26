@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820">
+<title>Mzansi Life — Open World</title>
+<style>
+:root{--gold:#e2bd62;--ink:#101820;--panel:#101820e8}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#31463d;color:#fff;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:var(--panel);border:1px solid #e2bd6280;border-radius:12px;padding:10px 13px;box-shadow:0 5px 20px #0006}
+#brand{position:absolute;left:12px;top:12px}#brand b{display:block;color:var(--gold);letter-spacing:2px;font-size:15px}#brand small{font-size:10px;color:#cbd1d2;letter-spacing:1px}
+#stats{position:absolute;right:12px;top:12px;text-align:right;font-weight:bold}#stats small{display:block;color:#cbd1d2;margin-top:4px}
+#mission{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(340px,42vw);text-align:center}#mission b{font-size:11px;letter-spacing:1px;color:var(--gold)}#mission div{font-size:13px;margin-top:4px}
+#hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:12px;text-align:center;white-space:nowrap;text-shadow:0 2px 4px #000}
+#toast{position:absolute;top:28%;left:50%;transform:translateX(-50%);display:none;background:#101820f2;border:1px solid var(--gold);padding:12px 18px;border-radius:10px;text-align:center}
+#controls{display:none;position:absolute;inset:auto 0 0;height:160px;pointer-events:none}
+#stick{position:absolute;left:20px;bottom:15px;width:116px;height:116px;border:2px solid #ffffff66;border-radius:50%;background:#ffffff18;pointer-events:auto}
+#nub{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:#e2bd62cc;border:2px solid white}
+#buttons{position:absolute;right:14px;bottom:20px;display:flex;gap:8px;pointer-events:auto}
+button{background:#17232b;border:1px solid var(--gold);color:white;border-radius:12px;padding:13px 12px;font-weight:bold}
+@media(pointer:coarse){#controls{display:block}#hint{bottom:145px}}
+@media(max-width:650px){#mission{top:82px;width:90vw}#brand b{font-size:13px}#hint{font-size:10px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div id="brand" class="panel"><b>MZANSI LIFE</b><small>OPEN WORLD • EARLY ACCESS</small></div>
+ <div id="stats" class="panel">R <span id="cash">1,250</span><small id="mode">ON FOOT</small></div>
+ <div id="mission" class="panel"><b>FIRST DELIVERY</b><div id="missionText">Find the yellow marker at the taxi rank.</div></div>
+ <div id="hint">WASD / ARROWS: MOVE · E: ENTER / EXIT CAR · SPACE: INTERACT</div>
+ <div id="toast"></div>
+ <div id="controls"><div id="stick"><div id="nub"></div></div><div id="buttons"><button id="action">ACTION</button><button id="enter">CAR</button></div></div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1;function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const world={w:2200,h:1600},roads=[{x:0,y:260,w:2200,h:150},{x:0,y:790,w:2200,h:160},{x:470,y:0,w:150,h:1600},{x:1320,y:0,w:160,h:1600},{x:900,y:0,w:100,h:1600}];
+const buildings=[];for(let y=35;y<1500;y+=220)for(let x=35;x<2100;x+=250){if(roads.some(r=>x<r.x+r.w+25&&x+170>r.x-25&&y<r.y+r.h+25&&y+145>r.y-25))continue;buildings.push({x,y,w:145+Math.random()*35,h:115+Math.random()*35,c:['#a66d45','#c08d55','#7c8a8a','#d1b68a','#8d6f61'][Math.floor(Math.random()*5)],name:['SPAZA SHOP','AUTO','TAVERN','APARTMENTS','HARDWARE'][Math.floor(Math.random()*5)]})}
+const player={x:300,y:550,car:null},car={x:690,y:520,a:0,occupied:false},taxi={x:1110,y:350};
+let cash=1250,mission=0,toastTime=0,keys={},joy={x:0,y:0};
+function say(t){let e=document.getElementById('toast');e.textContent=t;e.style.display='block';toastTime=2.4}
+function toggleCar(){if(player.car){player.x=car.x+35;player.y=car.y+25;car.occupied=false;player.car=null;document.getElementById('mode').textContent='ON FOOT';say('You stepped out.');return}if(Math.hypot(player.x-car.x,player.y-car.y)<90){player.car=car;car.occupied=true;document.getElementById('mode').textContent='DRIVING';say('You are driving.');}else say('Walk closer to the red car.')}
+function interact(){if(mission===0&&Math.hypot(player.x-1110,player.y-350)<100){mission=1;document.getElementById('missionText').textContent='Deliver the parcel to the green house marker.';say('Parcel collected. Make the delivery!')}else if(mission===1&&Math.hypot(player.x-1770,player.y-1120)<110){mission=2;cash+=750;document.getElementById('cash').textContent=cash.toLocaleString();document.getElementById('missionText').textContent='Delivery complete! Explore the city.';say('Delivery complete! You earned R750.')}else say('Nothing to interact with here.')}
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(k==='e')toggleCar();if(k===' ')interact()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.getElementById('enter').onclick=toggleCar;document.getElementById('action').onclick=interact;
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');let active=false;
+stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(active)moveJoy(e)});function moveJoy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*m/38;joy.y=Math.sin(a)*m/38;nub.style.left=(34+joy.x*34)+'px';nub.style.top=(34+joy.y*34)+'px'}function endJoy(){active=false;joy.x=joy.y=0;nub.style.left='32px';nub.style.top='32px'}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
+function drawCar(x,y,color,label){ctx.save();ctx.translate(x,y);ctx.fillStyle='#111';ctx.fillRect(-22,-13,44,26);ctx.fillStyle=color;ctx.fillRect(-18,-16,36,32);ctx.fillStyle='#b9d4dc';ctx.fillRect(-11,-12,22,24);ctx.fillStyle='#111';ctx.fillRect(-16,-19,9,4);ctx.fillRect(7,-19,9,4);ctx.fillRect(-16,15,9,4);ctx.fillRect(7,15,9,4);if(label){ctx.fillStyle='#fff';ctx.font='10px Arial';ctx.textAlign='center';ctx.fillText(label,0,-25)}ctx.restore()}
+function frame(){let dt=1/60,speed=player.car?245:155,dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;let len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
+if(player.car){car.x=Math.max(20,Math.min(world.w-20,car.x+dx*speed*dt));car.y=Math.max(20,Math.min(world.h-20,car.y+dy*speed*dt));player.x=car.x;player.y=car.y}else{player.x=Math.max(20,Math.min(world.w-20,player.x+dx*speed*dt));player.y=Math.max(20,Math.min(world.h-20,player.y+dy*speed*dt))}
+let camX=Math.max(0,Math.min(world.w-W,player.x-W/2)),camY=Math.max(0,Math.min(world.h-H,player.y-H/2));ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(-camX,-camY);
+ctx.fillStyle='#526b58';ctx.fillRect(0,0,world.w,world.h);
+for(let r of roads){ctx.fillStyle='#333b3e';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle='#d5bd72';ctx.lineWidth=3;ctx.setLineDash([24,22]);ctx.beginPath();if(r.w>r.h){ctx.moveTo(r.x,r.y+r.h/2);ctx.lineTo(r.x+r.w,r.y+r.h/2)}else{ctx.moveTo(r.x+r.w/2,r.y);ctx.lineTo(r.x+r.w/2,r.y+r.h)}ctx.stroke();ctx.setLineDash([])}
+for(let b of buildings){ctx.fillStyle='#26342e';ctx.fillRect(b.x+7,b.y+8,b.w,b.h);ctx.fillStyle=b.c;ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#3b342b';ctx.fillRect(b.x+12,b.y+15,b.w-24,12);ctx.fillStyle='#fff1cf';ctx.font='11px Arial';ctx.fillText(b.name,b.x+12,b.y+42)}
+// landmarks and mission targets
+ctx.fillStyle='#e2bd62';ctx.beginPath();ctx.arc(1110,350,22,0,Math.PI*2);ctx.fill();ctx.fillStyle='#1b2528';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText('TAXI RANK',1110,385);
+if(mission===1){ctx.fillStyle='#4bd17c';ctx.beginPath();ctx.arc(1770,1120,23,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillText('DELIVERY',1770,1157)}
+drawCar(car.x,car.y,'#c83e35','');drawCar(taxi.x,taxi.y,'#d9b62d','TAXI');
+ctx.fillStyle='#f0d7b0';ctx.beginPath();ctx.arc(player.x,player.y,player.car?0:11,0,Math.PI*2);ctx.fill();if(!player.car){ctx.fillStyle='#263e58';ctx.fillRect(player.x-8,player.y+9,16,17)}
+ctx.restore();
+if(toastTime>0){toastTime-=dt;if(toastTime<=0)document.getElementById('toast').style.display='none'}
+requestAnimationFrame(frame)}
+frame();
+})();
+</script>
+</body></html>
