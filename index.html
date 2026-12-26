@@ -242,7 +242,54 @@ document.querySelector('#brand small').textContent='JOHANNESBURG • SOUTH AFRIC
  document.title='MZANSI LIFE — South African Open World 0.6';
  document.querySelector('#brand small').textContent='JOHANNESBURG • SOUTH AFRICAN OPEN WORLD • BUILD 0.6';
  // Store interior and extra vehicle references for later feature updates.
- window.mzansiBuild06={room,indoors,extraVehicles,passenger,npcExtra};
+ window.mzansiBuild06={room,indoors,extraVehicles,passenger,npcExtra,allVehicles,extendedVehicleToggle};
+})();
+
+/* BUILD 0.7 — CHARACTER, PROPERTY AND DEALERSHIP */
+(function(){
+ const b=window.mzansiBuild06;if(!b)return;
+ const estate=new THREE.Group();scene.add(estate);
+ function estateBox(x,y,z,w,h,d,color){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;estate.add(o);return o;}
+ estateBox(50,1.8,-10,11,3.6,8,0x9b795c);estateBox(50,3.8,-10,11.4,.35,8.4,0x493c32);
+ estateBox(50,1.2,-5.85,2,2.4,.15,0x493a30);
+ label('JOZI PROPERTY OFFICE',50,-5);
+ const estatePad=new THREE.Mesh(new THREE.BoxGeometry(3,.12,.7),new THREE.MeshBasicMaterial({color:0x43d98c}));estatePad.position.set(50,.12,-5);estate.add(estatePad);
+ estateBox(88,1.8,78,13,3.6,9,0x687b83);estateBox(88,3.8,78,13.4,.35,9.4,0x303941);
+ estateBox(88,1.3,82.6,2.2,2.6,.15,0x23313a);
+ label('JOZI AUTO DEALER',88,73);
+ const dealerPad=new THREE.Mesh(new THREE.BoxGeometry(3,.12,.7),new THREE.MeshBasicMaterial({color:0x43d98c}));dealerPad.position.set(88,.12,83);estate.add(dealerPad);
+ let owned=localStorage.getItem('mzansiPropertyOwned')==='yes';
+ let purchased=localStorage.getItem('mzansiDealerCarOwned')==='yes';
+ const styleBtn=document.getElementById('styleBtn');
+ const originalStyle=styleBtn.onclick;
+ let styleMode=Number(localStorage.getItem('mzansiStyleMode')||0);
+ const skinColors=[0x966b50,0x6e4635,0xb98261,0x4b3026];
+ function customise(){styleMode=(styleMode+1)%8;const outfitNo=styleMode%outfits.length;outfitIndex=outfitNo;outfit.color.setHex(outfits[outfitIndex]);const skin=skinColors[Math.floor(styleMode/2)];player.children[1].material.color.setHex(skin);localStorage.setItem('mzansiStyleMode',String(styleMode));say('Character style updated. Outfit and appearance saved.');}
+ styleBtn.onclick=customise;
+ function updateCash(){document.getElementById('cash').textContent=cash.toLocaleString();saveProgress();}
+ function extendedCityAction(){
+   const pos=driving?activeVehicle.position:player.position;
+   if(!driving&&pos.distanceTo(new THREE.Vector3(50,0,-5))<8){
+     if(owned){say('This property belongs to you. Your home is ready.');return;}
+     if(cash<45000){say('Starter home costs R45,000. Complete jobs to save up.');return;}
+     cash-=45000;owned=true;localStorage.setItem('mzansiPropertyOwned','yes');updateCash();say('Congratulations! You bought your first Jozi home.');return;
+   }
+   if(!driving&&pos.distanceTo(new THREE.Vector3(88,0,83))<9){
+     if(purchased){say('Your purchased vehicle is already in your collection.');return;}
+     if(cash<18000){say('Dealer special: vehicle costs R18,000. Earn more through jobs.');return;}
+     cash-=18000;purchased=true;localStorage.setItem('mzansiDealerCarOwned','yes');
+     const bought=makeCar(0x2b8a70,92,88);bought.scale.setScalar(.98);b.allVehicles.push(bought);b.extraVehicles.push(bought);
+     updateCash();say('Vehicle purchased! Your new car is parked outside the dealership.');return;
+   }
+   previousAction07();
+ }
+ const previousAction07=document.getElementById('act').onclick;
+ document.getElementById('act').onclick=extendedCityAction;
+ // Restore saved style on load.
+ outfitIndex=styleMode%outfits.length;outfit.color.setHex(outfits[outfitIndex]);player.children[1].material.color.setHex(skinColors[Math.floor(styleMode/2)]);
+ document.title='MZANSI LIFE — South African Open World 0.7';
+ document.querySelector('#brand small').textContent='JOHANNESBURG • SOUTH AFRICAN OPEN WORLD • BUILD 0.7';
+ window.mzansiBuild07={estate,owned,get vehiclePurchased(){return purchased;}};
 })();
 </script></body></html>
 <!-- MZANSI LIFE BUILD 0.3.1 - cache refresh -->
