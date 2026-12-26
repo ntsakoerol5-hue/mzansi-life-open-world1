@@ -21,6 +21,13 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Download game 3D assets
+        run: |
+          mkdir -p assets
+          curl --fail --location --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/realistic-human.glb" --output assets/realistic-human.glb
+          curl --fail --location --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/african-village-house.glb" --output assets/african-village-house.glb
+          test "$(stat -c%s assets/realistic-human.glb)" -gt 100000
+          test "$(stat -c%s assets/african-village-house.glb)" -gt 100000
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
