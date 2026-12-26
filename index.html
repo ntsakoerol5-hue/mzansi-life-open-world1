@@ -124,8 +124,8 @@ mzPlate('GP • 24',-7,.8,5.73);mzPlate('GP • 24',18,.8,14.73);
  const oldInteract=interact;
  function taxiInteract(){
    const pos=driving?activeVehicle.position:player.position;
-   if(mission>=4&&mission<=6){
-     if(mission===4){
+   if(mission>=4&&mission<=7){
+     if(mission===4||mission===7){
        if(!driving||activeVehicle!==taxi){say('Taxi career: get into the yellow minibus taxi, then return to the taxi rank.');return;}
        if(pos.distanceTo(rank.position)<15){
          mission=5;saveProgress();showStop(0);
