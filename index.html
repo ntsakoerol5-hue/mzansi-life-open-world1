@@ -74,7 +74,7 @@ mzShop(-70,56,'TOWNSHIP MARKET',0x8d5944);
 mzShop(70,-42,'JOZI MINI MARKET',0x887454);
 mzSign('WELCOME TO JOZI',0,8,-30,13);
 mzSign('GAUTENG • SOUTH AFRICA',0,5,-34,11);
-for(let p=-112;p<=112;p+=28){mzPole(p,8);mzPole(8,p);mzStreetlight(p+5,13);mzStreetlight(13,p+5);}
+for(let p=-112;p<=112;p+=28){if(p!==0){mzPole(p,8);mzPole(8,p);}mzStreetlight(p+5,13);mzStreetlight(13,p+5);}
 for(let i=0;i<22;i++){
  const x=-105+(i*37)%210,z=-100+(i*53)%200;
  if(Math.abs(x%28)<7||Math.abs(z%28)<7)continue;
