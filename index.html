@@ -304,7 +304,7 @@ document.querySelector('#brand small').textContent='JOHANNESBURG • SOUTH AFRIC
  function status(){loaded++;if(loaded+failed>=2){assetStatus.textContent=failed?'3D ASSETS PARTLY LOADED':'REALISTIC 3D ASSETS READY';setTimeout(()=>assetStatus.remove(),2600);}}
  function fail(){failed++;if(loaded+failed>=2){assetStatus.textContent='SOME 3D ASSETS COULD NOT LOAD';setTimeout(()=>assetStatus.remove(),4500);}}
  // CC0 realistic adult character; embedded textures are included in the GLB.
- loader.load('https://mint.gg/free-3d-models/download/realistic-man.glb',g=>{
+ loader.load('https://mint.gg/free-3d-models/download/realistic-human.glb',g=>{
    const model=g.scene;
    model.scale.setScalar(1);
    model.position.set(0,0,0);
@@ -336,7 +336,7 @@ document.querySelector('#brand small').textContent='JOHANNESBURG • SOUTH AFRIC
    status();
  },undefined,fail);
  // CC0 African village house asset with baked PBR textures.
- loader.load('https://cdn.mint.gg/owned-artifacts/1a92f6aa456a0622a292d19de7430476b91441eefe1d049a52bbfb16933ce147',g=>{
+ loader.load('https://mint.gg/free-3d-models/download/african-village-house.glb',g=>{
    const base=g.scene;
    const placements=[[-42,0,48,5.2],[ -88,0,-18,5.2],[ 32,0,48,5.2],[ 102,0,-26,5.2]];
    placements.forEach(([x,y,z,s],i)=>{
